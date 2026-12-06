@@ -5,9 +5,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Version ---------- */
-const VERSION = '1.2', BUILD = '1.2.001';
+const VERSION = '1.3', BUILD = '1.3.001';
 // [version, date, English notes, Japanese notes]
 const CHANGELOG = [
+  ['1.3', '2026-12-06',
+    ['New Level 3: cuts. A big −15 dB cut with a wide Q 1.0, so you learn what a missing frequency sounds like', 'Old levels 3–6 are now levels 4–7; your progress and best scores moved with them'],
+    ['新しいレベル3：カット。−15 dBの大きなカットを広いQ 1.0で。周波数が「抜けた」音を覚えましょう', '以前のレベル3〜6はレベル4〜7に。進行状況とベストスコアも一緒に移動しました']],
   ['1.2', '2026-12-01',
     ['The app now opens on the main menu', 'Levels unlock one at a time: get 5/5 on a level to open the next one', 'Levels 1 and 2 both use Q 1.0 (Q 0.7 was too wide to pin down)'],
     ['起動するとメインメニューが表示されるように', 'レベルは順番に解放：5問全問正解で次のレベルへ', 'レベル1と2はどちらもQ 1.0に（Q 0.7は広すぎてわかりにくかったため）']],
@@ -48,6 +51,7 @@ const BANDS = [125, 250, 500, 1000, 2000, 4000, 8000];
 const LEVELS = [
   { q: 1.0, db: 15, w: 1, snap: true },
   { q: 1.0, db: 12, w: 1, snap: true },
+  { q: 1.0, db: -15, w: 1, snap: true },            // cuts: big and wide so they're easy to hear
   { q: 1.4, db: 10, w: 2, snap: true },
   { q: 2.0, db: 8, w: 2, snap: false, tol: 1 / 3 },
   { q: 3.0, db: 6, w: 3, snap: false, tol: 1 / 3 },
@@ -63,27 +67,27 @@ const T = {
     title: 'EQtraining',
     q: 'Question {n} / {t}', level: 'Level {n}',
     widths: ['very wide', 'wide', 'medium', 'narrow', 'very narrow'],
-    levelDesc: '+{db} dB boost · Q {q} ({w})',
+    levelDesc: '{db} dB {kind} · Q {q} ({w})', boost: 'boost', cut: 'cut',
     step1: '<b>1.</b> Press ▶ and slide the switch between Flat and EQ applied.',
-    step2: '<b>2.</b> Which frequency is boosted?',
+    step2: '<b>2.</b> Which frequency is boosted?', step2cut: '<b>2.</b> Which frequency is cut?',
     flat: 'Flat', eq: 'EQ applied', playing: 'Playing — now hearing: {s}', paused: 'Press ▶ to play the music', loading: 'Loading music…',
     graphHint: 'Drag the slider below — your choice is drawn here in grey.', play: 'Play', pause: 'Pause',
     yourAnswer: 'Your answer: <b>{f}</b>', dragHint: 'Drag the slider to choose a frequency.', submit: 'Submit',
     youChose: 'You chose {p}.', itWas: 'It was {f}.', freeDesc: ' · no snap, ±{tol} octave counts',
     hintSubmit: 'Check the grey curve, then press <b>Submit</b>.',
     correct: 'Correct!', wrong: 'Not quite — it was {f}.',
-    compare: 'Drag the slider to hear any frequency boosted and compare.',
+    compare: 'Drag the slider to hear any frequency boosted and compare.', compareCut: 'Drag the slider to hear any frequency cut and compare.',
     next: 'Next', score: 'See score',
     msgs: ['Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Keep practising — you’ll get there.', 'Good job!', 'Great ears!', 'Perfect!'],
     easier: 'Easier', again: 'Do it again', harder: 'Harder', maxed: 'Top level', minLvl: 'Easiest level',
     locked: '🔒 Get 5/5 on Level {n} to unlock', lockedShort: '🔒 Get 5/5 to unlock', unlocked: '🔓 Level {n} unlocked!',
     hintListen: 'Press <b>▶</b> to play the music, then slide the switch to <b>EQ applied</b> and back to <b>Flat</b> to compare.',
     warn: '🔊 Turn your volume down first — music will start playing.',
-    hintAnswer: 'Which frequency sounds boosted? Drag the slider to it.',
+    hintAnswer: 'Which frequency sounds boosted? Drag the slider to it.', hintAnswerCut: 'Which frequency sounds missing? Drag the slider to it.',
     hintNext: 'Tap to go on.',
     hintScore: 'Choose how to continue.',
     gotIt: 'Got it', noTips: 'Don’t show tips again', menu: 'Menu', mainMenu: 'Main menu',
-    tagline: 'Compare Flat and EQ, then find the boosted frequency. 5 questions per round.',
+    tagline: 'Compare Flat and EQ, then find the frequency that was boosted or cut. 5 questions per round.',
     chooseLevel: 'Choose a level', start: 'Start', showTips: 'Show tips', best: 'Best {s}/5',
     snaps: 'snaps to 7 bands', free: 'free slider',
     credit: 'Music: “{s}” from <a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a> (CC0 public domain).',
@@ -94,27 +98,27 @@ const T = {
     title: 'EQtraining',
     q: '第{n}問 / 全{t}問', level: 'レベル {n}',
     widths: ['とても広い', '広い', '普通', '狭い', 'とても狭い'],
-    levelDesc: '+{db} dB ブースト・Q {q}（帯域幅：{w}）',
+    levelDesc: '{db} dB {kind}・Q {q}（帯域幅：{w}）', boost: 'ブースト', cut: 'カット',
     step1: '<b>1.</b> ▶を押して、スイッチを「フラット」と「EQあり」で切り替えましょう。',
-    step2: '<b>2.</b> どの周波数がブーストされていますか？',
+    step2: '<b>2.</b> どの周波数がブーストされていますか？', step2cut: '<b>2.</b> どの周波数がカットされていますか？',
     flat: 'フラット', eq: 'EQあり', playing: '再生中 — 今の音：{s}', paused: '▶を押すと音楽が流れます', loading: '音楽を読み込み中…',
     graphHint: '下のスライダーを動かすと、選んだ周波数がグレーで表示されます。', play: '再生', pause: '一時停止',
     yourAnswer: 'あなたの答え：<b>{f}</b>', dragHint: 'スライダーを動かして周波数を選んでください。', submit: '決定',
     youChose: 'あなたの答えは {p} でした。', itWas: '正解は {f} です。', freeDesc: '・スナップなし（±{tol}オクターブ以内で正解）',
     hintSubmit: 'グレーのカーブを確認して<b>決定</b>を押してください。',
     correct: '正解！', wrong: '残念、正解は {f} でした。',
-    compare: 'スライダーを動かすと、どの周波数でもブーストした音を聴き比べできます。',
+    compare: 'スライダーを動かすと、どの周波数でもブーストした音を聴き比べできます。', compareCut: 'スライダーを動かすと、どの周波数でもカットした音を聴き比べできます。',
     next: '次へ', score: '結果を見る',
     msgs: ['練習を続けましょう！', '練習を続けましょう！', '練習を続けましょう！', 'よくできました！', 'いい耳です！', 'パーフェクト！'],
     easier: 'やさしくする', again: 'もう一度', harder: 'むずかしくする', maxed: '最高レベル', minLvl: '最もやさしいレベル',
     locked: '🔒 レベル{n}で5問全問正解すると解放', lockedShort: '🔒 5問全問正解で解放', unlocked: '🔓 レベル{n}が解放されました！',
     hintListen: '<b>▶</b>を押して音楽を再生し、スイッチを<b>EQあり</b>と<b>フラット</b>で切り替えて聴き比べましょう。',
     warn: '🔊 先に音量を下げてください。音楽が流れます。',
-    hintAnswer: 'ブーストされているのはどの周波数？スライダーを動かして選んでください。',
+    hintAnswer: 'ブーストされているのはどの周波数？スライダーを動かして選んでください。', hintAnswerCut: '抜けているのはどの周波数？スライダーを動かして選んでください。',
     hintNext: 'タップして次へ進みましょう。',
     hintScore: '次にすることを選んでください。',
     gotIt: 'OK', noTips: '今後ヒントを表示しない', menu: 'メニュー', mainMenu: 'メインメニュー',
-    tagline: 'フラットとEQを聴き比べて、ブーストされた周波数を当てよう。1ラウンド5問です。',
+    tagline: 'フラットとEQを聴き比べて、ブーストまたはカットされた周波数を当てよう。1ラウンド5問です。',
     chooseLevel: 'レベルを選ぶ', start: 'スタート', showTips: 'ヒントを表示する', best: 'ベスト {s}/5',
     snaps: '7バンドにスナップ', free: 'フリースライダー',
     credit: '音楽：<a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a>「{s}」（CC0 パブリックドメイン）',
@@ -123,6 +127,7 @@ const T = {
   },
 };
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+const fmtDb = d => (d > 0 ? '+' : '−') + Math.abs(d);
 const fmtF = f => f >= 1000 ? +(f / 1000).toFixed(f >= 10000 ? 1 : 2) + ' kHz' : Math.round(f) + ' Hz';
 const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; }; // 2 significant digits
 
@@ -130,6 +135,16 @@ function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); retur
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 
 let lang = load('eet.lang', (navigator.language || '').startsWith('ja') ? 'ja' : 'en');
+// v1.3 inserted the cut level at index 2: shift saved progress from older versions
+if (load('eet.lvver', 1) < 2) {
+  const shift = i => (i >= 2 ? i + 1 : i);
+  const ob = load('eet.best', {}), nb = {};
+  Object.keys(ob).forEach(k => { nb[shift(+k)] = ob[k]; });
+  save('eet.best', nb);
+  const u = load('eet.unlocked', 0); save('eet.unlocked', shift(u));
+  save('eet.level', shift(load('eet.level', 0)));
+  save('eet.lvver', 2);
+}
 let level = Math.min(Math.max(load('eet.level', 0), 0), LEVELS.length - 1);
 const t = k => T[lang][k];
 
@@ -205,7 +220,7 @@ let screen = 'quiz';     // menu | quiz | score
 let tipsOff = load('eet.noTips', false);
 const best = load('eet.best', {});
 let unlocked = load('eet.unlocked', 0);        // highest playable level index
-for (let i = 0; i < 6; i++) if (best[i] === 5) unlocked = Math.max(unlocked, i + 1);
+for (let i = 0; i < LEVELS.length - 1; i++) if (best[i] === 5) unlocked = Math.max(unlocked, i + 1);
 let justUnlocked = false;
 let qi = 0;              // question index
 let results = [];        // true/false per question
@@ -396,7 +411,7 @@ function eqGraph() {
     const px = gx(c.f), py = gy(L.db);
     s += `<circle class="dot ${c.cls}" cx="${px}" cy="${py}" r="4"/>`;
     const tx = Math.min(Math.max(px, G.l + 22), G.r - 22);
-    if (!c.nolabel) s += `<text class="peak ${c.cls}" x="${tx}" y="${Math.max(py - 8, 9)}">${fmtF(c.f)}</text>`;
+    if (!c.nolabel) s += `<text class="peak ${c.cls}" x="${tx}" y="${L.db < 0 ? py - 14 : Math.max(py - 8, 9)}">${fmtF(c.f)}</text>`;
   }
   return s + '</svg>';
 }
@@ -408,7 +423,7 @@ function dots() {
 }
 function levelLine() {
   const L = LEVELS[level];
-  return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('levelDesc'), { db: L.db, q: L.q.toFixed(1), w: t('widths')[L.w] }) +
+  return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('levelDesc'), { db: fmtDb(L.db), kind: L.db < 0 ? t('cut') : t('boost'), q: L.q.toFixed(1), w: t('widths')[L.w] }) +
     (L.snap ? '' : fill(t('freeDesc'), { tol: L.tol > 0.3 ? '⅓' : '⅙' }));
 }
 
@@ -419,7 +434,7 @@ function quizView() {
     result = Q.ok
       ? `<b class="ok">✓ ${t('correct')}</b>${Q.picked !== Q.answer ? ' ' + fill(t('itWas'), { f: fmtF(Q.answer) }) : ''}`
       : `<b class="no">✗ ${fill(t('wrong'), { f: fmtF(Q.answer) })}</b> <span>${fill(t('youChose'), { p: fmtF(Q.picked) })}</span>`;
-    result += `<small>${t('compare')}</small>`;
+    result += `<small>${LEVELS[level].db < 0 ? t('compareCut') : t('compare')}</small>`;
   }
   return `<div class="qhead"><div class="qnum">${fill(t('q'), { n: qi + 1, t: QUESTIONS })}</div>${dots()}<div class="qlvl">${levelLine()}</div></div>
     <p class="step">${t('step1')}</p>
@@ -431,7 +446,7 @@ function quizView() {
     </div>
     <p class="status ${A.on ? 'live' : ''}">${A.loading ? t('loading') : A.on ? fill(t('playing'), { s: ab === 'eq' ? t('eq') : t('flat') }) : t('paused')}</p>
     <button class="songbtn" data-act="song">♫ ${songTitle()} <span>· ${t('changeSong')} ›</span></button>
-    <p class="step">${t('step2')}</p>
+    <p class="step">${LEVELS[level].db < 0 ? t('step2cut') : t('step2')}</p>
     ${pickerHTML()}
     ${answered
       ? `<div class="result">${result}</div><button class="next" id="nextBtn" data-act="next">${qi + 1 >= QUESTIONS ? t('score') : t('next')} →</button>`
@@ -446,7 +461,7 @@ function menuView() {
       <span class="ld">${fill(t('locked'), { n: i })}</span><span class="lb"></span></button>`
     : `<button class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}">
       <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
-      <span class="ld">+${L.db} dB · Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}</span>
+      <span class="ld">${fmtDb(L.db)} dB · Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}</span>
       <span class="lb">${best[i] != null ? fill(t('best'), { s: best[i] }) : ''}</span></button>`).join('');
   return `<div class="menu">
     <p class="tag">${t('tagline')}</p>
@@ -514,7 +529,7 @@ function stage() {
 }
 function target(st) {
   if (st === 'listen') return { el: '#abBox', text: t('hintListen') + (A.on ? '' : `<span class="warn">${t('warn')}</span>`) };
-  if (st === 'answer') return { el: '#picker', text: t('hintAnswer') };
+  if (st === 'answer') return { el: '#picker', text: LEVELS[level].db < 0 ? t('hintAnswerCut') : t('hintAnswer') };
   if (st === 'submit') return { el: '#submitBtn', text: t('hintSubmit') };
   if (st === 'next') return { el: '#nextBtn', text: t('hintNext') };
   if (st === 'menu') return { el: '#startBtn', text: '' };

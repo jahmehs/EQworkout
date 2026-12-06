@@ -5,12 +5,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Version ---------- */
-const VERSION = '1.4', BUILD = '1.4.001';
+const VERSION = '1.4', BUILD = '1.4.002';
 // [version, date, English notes, Japanese notes]
 const CHANGELOG = [
   ['1.4', '2026-12-06',
-    ['New 3-choice questions: is the change in the lows (low shelf), mids or highs (high shelf)?', 'New level order: 1 boost (3 choices) · 2 boost (7 bands) · 3 cut (3 choices) · 4 boost +12 · 5 cut (7 bands) · 6–9 the harder levels', 'Your progress and best scores moved to the new level numbers'],
-    ['新しい3択問題：変化は低域（ローシェルフ）・中域・高域（ハイシェルフ）のどこ？', '新しいレベル順：1 ブースト（3択）・2 ブースト（7バンド）・3 カット（3択）・4 ブースト+12・5 カット（7バンド）・6〜9 上級レベル', '進行状況とベストスコアは新しいレベル番号に移動しました']],
+    ['New 3-choice questions: is the change in the lows (low shelf), mids or highs (high shelf)?', 'New level order: 1 boost (3 choices) · 2 boost (7 bands) · 3 cut (3 choices) · 4 boost +12 · 5 cut (7 bands) · 6–9 the harder levels', 'Your progress and best scores moved to the new level numbers', 'Music starts by itself when a round begins', 'Main menu: tap a level and its Start button appears right in the row'],
+    ['新しい3択問題：変化は低域（ローシェルフ）・中域・高域（ハイシェルフ）のどこ？', '新しいレベル順：1 ブースト（3択）・2 ブースト（7バンド）・3 カット（3択）・4 ブースト+12・5 カット（7バンド）・6〜9 上級レベル', '進行状況とベストスコアは新しいレベル番号に移動しました', 'ラウンド開始と同時に音楽が自動で再生', 'メインメニュー：レベルをタップすると、その行にスタートボタンが表示されます']],
   ['1.3', '2026-12-06',
     ['New Level 3: cuts. A big −15 dB cut with a wide Q 1.0, so you learn what a missing frequency sounds like', 'Old levels 3–6 are now levels 4–7; your progress and best scores moved with them', 'Levels 1–3 are open from the start; get 5/5 on Level 3 to unlock Level 4', 'Simpler main menu (change songs with the ♫ button while training)'],
     ['新しいレベル3：カット。−15 dBの大きなカットを広いQ 1.0で。周波数が「抜けた」音を覚えましょう', '以前のレベル3〜6はレベル4〜7に。進行状況とベストスコアも一緒に移動しました', 'レベル1〜3は最初から解放。レベル3で5問全問正解するとレベル4が解放されます', 'メインメニューをシンプルに（曲はトレーニング中に♫ボタンで変更）']],
@@ -383,7 +383,11 @@ function next() {
   qi++; newQuestion(); render();
 }
 
-function setLevel(n) { level = Math.min(Math.max(n, 0), unlocked, LEVELS.length - 1); save('eet.level', level); newRound(); render(); }
+function beginRound() {            // every new round starts the music by itself (3 s fade-in)
+  newRound(); heard = true; render(); window.scrollTo(0, 0);
+  startPlay();
+}
+function setLevel(n) { level = Math.min(Math.max(n, 0), unlocked, LEVELS.length - 1); save('eet.level', level); beginRound(); }
 
 /* ---------- EQ graph (X32-style frequency scale) ---------- */
 const GX = [20, 40, 60, 80, 100, 200, 300, 400, 500, 600, 800, 1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 20000];
@@ -502,15 +506,16 @@ function menuView() {
     ? `<button class="lvlrow locked" disabled>
       <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
       <span class="ld">${fill(t('locked'), { n: i })}</span><span class="lb"></span></button>`
-    : `<button class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}">
+    : `<div class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}" role="button" tabindex="0">
       <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
       <span class="ld">${fmtDb(L.db)} dB${L.db < 0 ? ' ' + t('cut') : ''} · ${L.zones ? t('zonesDesc') : `Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}`}</span>
-      <span class="lb">${best[i] != null ? fill(t('best'), { s: best[i] }) : ''}</span></button>`).join('');
+      ${i === level
+        ? `<button class="rowstart" id="startBtn" data-act="start">${t('start')} ▶</button>`
+        : `<span class="lb">${best[i] != null ? fill(t('best'), { s: best[i] }) : ''}</span>`}</div>`).join('');
   return `<div class="menu">
     <p class="tag">${t('tagline')}</p>
     <h2>${t('chooseLevel')}</h2>
     <div class="levels">${rows}</div>
-    <button class="next" id="startBtn" data-act="start">${t('start')} ▶</button>
   </div>`;
 }
 function goMenu() { A.pause(); hideSpot(); screen = 'menu'; render(); window.scrollTo(0, 0); }
@@ -620,23 +625,31 @@ $('#hint').addEventListener('click', e => {
 /* ---------- Events ---------- */
 app.addEventListener('click', e => {
   const el = e.target.closest('button');
-  if (!el || el.disabled) return;
+  if (!el) {                                   // tapping a level row selects it
+    const row = e.target.closest('[data-lvl]');
+    if (row && Number(row.dataset.lvl) <= unlocked) { level = Number(row.dataset.lvl); save('eet.level', level); render(); }
+    armIdle(); return;
+  }
+  if (el.disabled) return;
   if (el.dataset.act === 'play') togglePlay();
   else if (el.dataset.act === 'switch') flip();
   else if (el.dataset.act === 'submit') submit();
   else if (el.dataset.act === 'next') next();
-  else if (el.dataset.act === 'again') { newRound(); render(); }
+  else if (el.dataset.act === 'again') beginRound();
   else if (el.dataset.act === 'harder') setLevel(level + 1);
   else if (el.dataset.act === 'easier') setLevel(level - 1);
   else if (el.dataset.act === 'menu') goMenu();
   else if (el.dataset.act === 'song') changeSong();
   else if (el.dataset.song) changeSong(el.dataset.song);
-  else if (el.dataset.act === 'start') { newRound(); render(); window.scrollTo(0, 0); }
-  else if (el.dataset.lvl != null && Number(el.dataset.lvl) <= unlocked) { level = Number(el.dataset.lvl); save('eet.level', level); render(); }
+  else if (el.dataset.act === 'start') beginRound();
   armIdle();
 });
 app.addEventListener('change', e => {
   if (e.target.id === 'tipsChk') { tipsOff = !e.target.checked; save('eet.noTips', tipsOff); if (!tipsOff) seen.clear(); }
+});
+app.addEventListener('keydown', e => {
+  const row = e.target.closest && e.target.closest('.lvlrow[data-lvl]');
+  if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
 });
 $('#menuBtn').addEventListener('click', goMenu);
 function openNews() {

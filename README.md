@@ -14,7 +14,7 @@ The music fades in over 3 seconds every time you press ▶.
 
 If nothing happens for 3 seconds, a glowing circle highlights the next step with a tip, starting with the play button and switch (plus a volume warning). Each tip has **Got it** and **Don't show tips again**.
 
-The app opens on the main menu, where you pick a level and see your best score for each one. **‹ Menu** (top left) takes you back to it. There's an English / 日本語 switch at the top right.
+The app opens on the main menu, where you see your best score for each level. Tap a level and its **Start ▶** button appears in that row; the music starts by itself. **‹ Menu** (top left) takes you back to it. There's an English / 日本語 switch at the top right.
 
 ### Levels
 
@@ -51,7 +51,7 @@ Tap **♫ … · Change song** on the training screen to switch songs. To add a 
 
 ## Versions
 
-The version is shown at the bottom of the app (**v1.4.001 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.4.001: …`.
+The version is shown at the bottom of the app (**v1.4.002 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.4.002: …`.
 
 ## Tech
 

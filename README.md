@@ -1,8 +1,8 @@
-# EQtraining
+# EQworkout
 
 A free, simple EQ ear-training app for audio technicians. It runs in the phone's browser, installs to the home screen and works offline. No ads, no account.
 
-**Open it on your phone:** https://jahmehs.github.io/EQtraining/
+**Open it on your phone:** https://jahmehs.github.io/EQworkout/
 
 ## How it works
 
@@ -51,7 +51,7 @@ Tap **♫ … · Change song** on the training screen to switch songs. To add a 
 
 ## Versions
 
-The version is shown at the bottom of the app (**v1.4.002 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.4.002: …`.
+The version is shown at the bottom of the app (**v1.4.003 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.4.003: …`.
 
 ## Tech
 

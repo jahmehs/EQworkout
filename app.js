@@ -1,16 +1,16 @@
 'use strict';
-/* EQtraining — free, offline EQ ear training. */
+/* EQworkout — free, offline EQ ear training. */
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Version ---------- */
-const VERSION = '1.4', BUILD = '1.4.002';
+const VERSION = '1.4', BUILD = '1.4.003';
 // [version, date, English notes, Japanese notes]
 const CHANGELOG = [
   ['1.4', '2026-12-06',
-    ['New 3-choice questions: is the change in the lows (low shelf), mids or highs (high shelf)?', 'New level order: 1 boost (3 choices) · 2 boost (7 bands) · 3 cut (3 choices) · 4 boost +12 · 5 cut (7 bands) · 6–9 the harder levels', 'Your progress and best scores moved to the new level numbers', 'Music starts by itself when a round begins', 'Main menu: tap a level and its Start button appears right in the row'],
-    ['新しい3択問題：変化は低域（ローシェルフ）・中域・高域（ハイシェルフ）のどこ？', '新しいレベル順：1 ブースト（3択）・2 ブースト（7バンド）・3 カット（3択）・4 ブースト+12・5 カット（7バンド）・6〜9 上級レベル', '進行状況とベストスコアは新しいレベル番号に移動しました', 'ラウンド開始と同時に音楽が自動で再生', 'メインメニュー：レベルをタップすると、その行にスタートボタンが表示されます']],
+    ['New 3-choice questions: is the change in the lows (low shelf), mids or highs (high shelf)?', 'New level order: 1 boost (3 choices) · 2 boost (7 bands) · 3 cut (3 choices) · 4 boost +12 · 5 cut (7 bands) · 6–9 the harder levels', 'Your progress and best scores moved to the new level numbers', 'Music starts by itself when a round begins', 'Main menu: tap a level and its Start button appears right in the row', 'Renamed to EQworkout (new link: jahmehs.github.io/EQworkout)'],
+    ['新しい3択問題：変化は低域（ローシェルフ）・中域・高域（ハイシェルフ）のどこ？', '新しいレベル順：1 ブースト（3択）・2 ブースト（7バンド）・3 カット（3択）・4 ブースト+12・5 カット（7バンド）・6〜9 上級レベル', '進行状況とベストスコアは新しいレベル番号に移動しました', 'ラウンド開始と同時に音楽が自動で再生', 'メインメニュー：レベルをタップすると、その行にスタートボタンが表示されます', '名前をEQworkoutに変更（新しいリンク：jahmehs.github.io/EQworkout）']],
   ['1.3', '2026-12-06',
     ['New Level 3: cuts. A big −15 dB cut with a wide Q 1.0, so you learn what a missing frequency sounds like', 'Old levels 3–6 are now levels 4–7; your progress and best scores moved with them', 'Levels 1–3 are open from the start; get 5/5 on Level 3 to unlock Level 4', 'Simpler main menu (change songs with the ♫ button while training)'],
     ['新しいレベル3：カット。−15 dBの大きなカットを広いQ 1.0で。周波数が「抜けた」音を覚えましょう', '以前のレベル3〜6はレベル4〜7に。進行状況とベストスコアも一緒に移動しました', 'レベル1〜3は最初から解放。レベル3で5問全問正解するとレベル4が解放されます', 'メインメニューをシンプルに（曲はトレーニング中に♫ボタンで変更）']],
@@ -72,7 +72,7 @@ const IDLE_MS = 3000;
 /* ---------- Text (English / Japanese) ---------- */
 const T = {
   en: {
-    title: 'EQtraining',
+    title: 'EQworkout',
     q: 'Question {n} / {t}', level: 'Level {n}',
     widths: ['very wide', 'wide', 'medium', 'narrow', 'very narrow'],
     levelDesc: '{db} dB {kind} · Q {q} ({w})', boost: 'boost', cut: 'cut',
@@ -106,7 +106,7 @@ const T = {
     loadErr: 'Could not load the music. Check your connection and reload.',
   },
   ja: {
-    title: 'EQtraining',
+    title: 'EQworkout',
     q: '第{n}問 / 全{t}問', level: 'レベル {n}',
     widths: ['とても広い', '広い', '普通', '狭い', 'とても狭い'],
     levelDesc: '{db} dB {kind}・Q {q}（帯域幅：{w}）', boost: 'ブースト', cut: 'カット',

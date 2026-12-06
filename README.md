@@ -20,18 +20,19 @@ The app opens on the main menu, where you pick a level and see your best score f
 
 The app opens on the main menu. Levels 1–3 are open from the start. After that, levels unlock one at a time: a perfect 5/5 round on a level opens the next one.
 
+Difficulty grows one step at a time: how many choices there are, boost or cut, how big the change is, and how wide the EQ is (Q). The 3-choice levels ask whether the change is in the **lows** (low shelf at 250 Hz), **mids** (peak or dip at 1 kHz) or **highs** (high shelf at 4 kHz). The 7-band levels snap the slider to 125 Hz – 8 kHz. On the free levels the slider moves freely, the frequency can be any ⅓-octave centre from 100 Hz to 8 kHz, and an answer counts if it's close enough.
 
-Difficulty combines the EQ bandwidth (Q) with the size of the boost. Level 3 is cuts: a big, wide dip, so you learn what a missing frequency sounds like. At levels 1–4 the slider snaps to 7 octave bands (125 Hz–8 kHz). At levels 5–7 the slider moves freely, the boosted frequency can be any ⅓-octave centre from 100 Hz to 8 kHz, and an answer counts as right if it's close enough.
-
-| Level | Boost / cut | Q | Slider |
+| Level | Change | Q | Choices |
 |---|---|---|---|
-| 1 | +15 dB | 1.0 (wide) | snaps |
-| 2 | +12 dB | 1.0 (wide) | snaps |
-| 3 | **−15 dB cut** | 1.0 (wide) | snaps |
-| 4 | +10 dB | 1.4 (medium) | snaps |
-| 5 | +8 dB | 2.0 (medium) | free, within ±⅓ octave |
-| 6 | +6 dB | 3.0 (narrow) | free, within ±⅓ octave |
-| 7 | +4 dB | 4.3 (very narrow) | free, within ±⅙ octave |
+| 1 | +15 dB boost | shelf / 1.0 | 3: low shelf / mid / high shelf |
+| 2 | +15 dB boost | 1.0 (wide) | 7 bands |
+| 3 | **−15 dB cut** | shelf / 1.0 | 3: low shelf / mid / high shelf |
+| 4 | +12 dB boost | 1.0 (wide) | 7 bands |
+| 5 | **−15 dB cut** | 1.0 (wide) | 7 bands |
+| 6 | +10 dB boost | 1.4 (medium) | 7 bands |
+| 7 | +8 dB boost | 2.0 (medium) | free, within ±⅓ octave |
+| 8 | +6 dB boost | 3.0 (narrow) | free, within ±⅓ octave |
+| 9 | +4 dB boost | 4.3 (very narrow) | free, within ±⅙ octave |
 
 To change the levels, edit `LEVELS` in `app.js`.
 
@@ -50,7 +51,7 @@ Tap **♫ … · Change song** on the training screen to switch songs. To add a 
 
 ## Versions
 
-The version is shown at the bottom of the app (**v1.3.002 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.3.002: …`.
+The version is shown at the bottom of the app (**v1.4.001 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.4.001: …`.
 
 ## Tech
 

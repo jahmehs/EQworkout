@@ -5,9 +5,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Version ---------- */
-const VERSION = '1.3', BUILD = '1.3.002';
+const VERSION = '1.4', BUILD = '1.4.001';
 // [version, date, English notes, Japanese notes]
 const CHANGELOG = [
+  ['1.4', '2026-12-06',
+    ['New 3-choice questions: is the change in the lows (low shelf), mids or highs (high shelf)?', 'New level order: 1 boost (3 choices) · 2 boost (7 bands) · 3 cut (3 choices) · 4 boost +12 · 5 cut (7 bands) · 6–9 the harder levels', 'Your progress and best scores moved to the new level numbers'],
+    ['新しい3択問題：変化は低域（ローシェルフ）・中域・高域（ハイシェルフ）のどこ？', '新しいレベル順：1 ブースト（3択）・2 ブースト（7バンド）・3 カット（3択）・4 ブースト+12・5 カット（7バンド）・6〜9 上級レベル', '進行状況とベストスコアは新しいレベル番号に移動しました']],
   ['1.3', '2026-12-06',
     ['New Level 3: cuts. A big −15 dB cut with a wide Q 1.0, so you learn what a missing frequency sounds like', 'Old levels 3–6 are now levels 4–7; your progress and best scores moved with them', 'Levels 1–3 are open from the start; get 5/5 on Level 3 to unlock Level 4', 'Simpler main menu (change songs with the ♫ button while training)'],
     ['新しいレベル3：カット。−15 dBの大きなカットを広いQ 1.0で。周波数が「抜けた」音を覚えましょう', '以前のレベル3〜6はレベル4〜7に。進行状況とベストスコアも一緒に移動しました', 'レベル1〜3は最初から解放。レベル3で5問全問正解するとレベル4が解放されます', 'メインメニューをシンプルに（曲はトレーニング中に♫ボタンで変更）']],
@@ -45,18 +48,23 @@ const SONGS = [
 /* ---------- Settings ---------- */
 const QUESTIONS = 5;
 const BANDS = [125, 250, 500, 1000, 2000, 4000, 8000];
-// Difficulty = EQ bandwidth (Q) + boost amount
-// Levels 1-3: slider snaps to the 7 octave bands. Levels 4-6: free slider, answers on 1/3-octave
-// centres, correct if within `tol` octaves.
+// Difficulty = how many choices + boost/cut size + EQ bandwidth (Q).
+// zones: 3 choices - low shelf / mid peak / high shelf. Bands: slider snaps to 7 octave bands.
+// free: free slider, answers on 1/3-octave centres, right if within `tol` octaves.
+const ZONES = [250, 1000, 4000];          // low shelf corner, mid peak, high shelf corner
 const LEVELS = [
+  { q: 1.0, db: 15, w: 1, snap: true, zones: true },
   { q: 1.0, db: 15, w: 1, snap: true },
+  { q: 1.0, db: -15, w: 1, snap: true, zones: true },  // cuts: big and wide so they're easy to hear
   { q: 1.0, db: 12, w: 1, snap: true },
-  { q: 1.0, db: -15, w: 1, snap: true },            // cuts: big and wide so they're easy to hear
+  { q: 1.0, db: -15, w: 1, snap: true },
   { q: 1.4, db: 10, w: 2, snap: true },
   { q: 2.0, db: 8, w: 2, snap: false, tol: 1 / 3 },
   { q: 3.0, db: 6, w: 3, snap: false, tol: 1 / 3 },
   { q: 4.3, db: 4, w: 4, snap: false, tol: 1 / 6 },
 ];
+const choicesFor = L => (L.zones ? ZONES : BANDS);
+const ftype = (f, L = LEVELS[level]) => !L.zones ? 'peaking' : f === ZONES[0] ? 'lowshelf' : f === ZONES[2] ? 'highshelf' : 'peaking';
 const THIRDS = [100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000];
 const FREE_MIN = 80, FREE_MAX = 12500;
 const IDLE_MS = 3000;
@@ -89,7 +97,10 @@ const T = {
     gotIt: 'Got it', noTips: 'Don’t show tips again', menu: 'Menu', mainMenu: 'Main menu',
     tagline: 'Compare Flat and EQ, then find the frequency that was boosted or cut. 5 questions per round.',
     chooseLevel: 'Choose a level', start: 'Start', showTips: 'Show tips', best: 'Best {s}/5',
-    snaps: 'snaps to 7 bands', free: 'free slider',
+    snaps: 'snaps to 7 bands', free: 'free slider', zonesDesc: 'low / mid / high',
+    zoneNames: ['Low shelf', 'Mid', 'High shelf'], zoneShort: ['Low', 'Mid', 'High'],
+    zLine: '{db} dB {kind} · low / mid / high',
+    step2zb: '<b>2.</b> Where is the boost: lows, mids or highs?', step2zc: '<b>2.</b> Where is the cut: lows, mids or highs?',
     credit: 'Music: “{s}” from <a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a> (CC0 public domain).',
     song: 'Song', changeSong: 'Change song', news: 'What’s new', close: 'Close',
     loadErr: 'Could not load the music. Check your connection and reload.',
@@ -120,13 +131,17 @@ const T = {
     gotIt: 'OK', noTips: '今後ヒントを表示しない', menu: 'メニュー', mainMenu: 'メインメニュー',
     tagline: 'フラットとEQを聴き比べて、ブーストまたはカットされた周波数を当てよう。1ラウンド5問です。',
     chooseLevel: 'レベルを選ぶ', start: 'スタート', showTips: 'ヒントを表示する', best: 'ベスト {s}/5',
-    snaps: '7バンドにスナップ', free: 'フリースライダー',
+    snaps: '7バンドにスナップ', free: 'フリースライダー', zonesDesc: '低域／中域／高域',
+    zoneNames: ['低域シェルフ', '中域', '高域シェルフ'], zoneShort: ['低域', '中域', '高域'],
+    zLine: '{db} dB {kind}・低域／中域／高域',
+    step2zb: '<b>2.</b> ブーストされているのは低域・中域・高域のどこ？', step2zc: '<b>2.</b> カットされているのは低域・中域・高域のどこ？',
     credit: '音楽：<a href="https://freepd.com" target="_blank" rel="noopener">FreePD.com</a>「{s}」（CC0 パブリックドメイン）',
     song: '曲', changeSong: '曲を変える', news: '更新履歴', close: '閉じる',
     loadErr: '音楽を読み込めませんでした。接続を確認して再読み込みしてください。',
   },
 };
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+const fmtAns = (f, L = LEVELS[level]) => L.zones ? T[lang].zoneNames[ZONES.indexOf(f)] : fmtF(f);
 const fmtDb = d => (d > 0 ? '+' : '−') + Math.abs(d);
 const fmtF = f => f >= 1000 ? +(f / 1000).toFixed(f >= 10000 ? 1 : 2) + ' kHz' : Math.round(f) + ' Hz';
 const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / p) * p; }; // 2 significant digits
@@ -135,6 +150,8 @@ function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); retur
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 
 let lang = load('eet.lang', (navigator.language || '').startsWith('ja') ? 'ja' : 'en');
+// Brand-new users have nothing to migrate
+if (load('eet.level', null) == null && load('eet.best', null) == null) save('eet.lvver', 3);
 // v1.3 inserted the cut level at index 2: shift saved progress from older versions
 if (load('eet.lvver', 1) < 2) {
   const shift = i => (i >= 2 ? i + 1 : i);
@@ -144,6 +161,16 @@ if (load('eet.lvver', 1) < 2) {
   const u = load('eet.unlocked', 0); save('eet.unlocked', shift(u));
   save('eet.level', shift(load('eet.level', 0)));
   save('eet.lvver', 2);
+}
+// v1.4 added two 3-choice levels: map v1.3 level numbers to the new ones
+if (load('eet.lvver', 1) < 3) {
+  const map = i => [1, 3, 4, 5, 6, 7, 8][i] ?? i;
+  const ob = load('eet.best', {}), nb = {};
+  Object.keys(ob).forEach(k => { nb[map(+k)] = ob[k]; });
+  save('eet.best', nb);
+  save('eet.unlocked', map(load('eet.unlocked', 0)));
+  save('eet.level', map(load('eet.level', 0)));
+  save('eet.lvver', 3);
 }
 let level = Math.min(Math.max(load('eet.level', 0), 0), LEVELS.length - 1);
 const t = k => T[lang][k];
@@ -195,7 +222,7 @@ const A = {
     }
   },
   ramp(p, v, tau = 0.015) { const n = this.ctx.currentTime; p.cancelScheduledValues(n); p.setTargetAtTime(v, n, tau); },
-  set(freq, gainDb, q) { this.ramp(this.eq.frequency, freq); this.ramp(this.eq.gain, gainDb); this.ramp(this.eq.Q, q); },
+  set(freq, gainDb, q, type = 'peaking') { if (this.eq.type !== type) this.eq.type = type; this.ramp(this.eq.frequency, freq); this.ramp(this.eq.gain, gainDb); this.ramp(this.eq.Q, q); },
   fadeEnd: 0,
   play() {                              // 3-second fade-in so the music never blasts
     this.on = true;
@@ -236,7 +263,7 @@ function newRound() {
 }
 function newQuestion() {
   const last = Q ? Q.answer : null;
-  const pool = LEVELS[level].snap ? BANDS : THIRDS;
+  const L0 = LEVELS[level], pool = L0.snap ? choicesFor(L0) : THIRDS;
   let f; do { f = pool[Math.floor(Math.random() * pool.length)]; } while (f === last);
   Q = { answer: f, sel: null, picked: null, ok: null, audition: null };
   heard = false;
@@ -246,7 +273,7 @@ function applyAudio() {
   if (!A.ctx) return;
   const L = LEVELS[level];
   const f = Q && Q.audition != null ? Q.audition : Q ? Q.answer : 1000;
-  A.set(f, ab === 'eq' ? L.db : 0, L.q);
+  A.set(f, ab === 'eq' ? L.db : 0, L.q, ftype(f, L));
 }
 
 function changeSong(id) {
@@ -273,7 +300,7 @@ async function startPlay(quiet) {
 /* ---------- Frequency slider ---------- */
 function quantize(f) {
   const L = LEVELS[level];
-  if (L.snap) return BANDS.reduce((b, c) => Math.abs(Math.log(c / f)) < Math.abs(Math.log(b / f)) ? c : b);
+  if (L.snap) return choicesFor(L).reduce((b, c) => Math.abs(Math.log(c / f)) < Math.abs(Math.log(b / f)) ? c : b);
   return nice(Math.min(FREE_MAX, Math.max(FREE_MIN, f)));
 }
 let pickerDirty = false;   // audio state changed during a drag; re-render on release
@@ -302,7 +329,7 @@ const pct = f => (Math.log10(f / 20) / 3 * 100).toFixed(2) + '%';
 function pickerHTML() {
   const L = LEVELS[level], answered = Q.picked != null;
   const cur = answered ? (Q.audition != null ? Q.audition : Q.picked) : Q.sel;
-  const ticks = L.snap ? BANDS.map(f => `<i class="tick" style="left:${pct(f)}"></i><span class="tl" style="left:${pct(f)}">${kLabel(f)}</span>`).join('')
+  const ticks = L.snap ? choicesFor(L).map((f, i) => `<i class="tick" style="left:${pct(f)}"></i><span class="tl" style="left:${pct(f)}">${L.zones ? t('zoneShort')[i] : kLabel(f)}</span>`).join('')
     : `<span class="range" style="left:${pct(FREE_MIN)};right:${(100 - parseFloat(pct(FREE_MAX))).toFixed(2)}%"></span>`;
   return `<div class="picker" id="picker" tabindex="0" role="slider" aria-label="Frequency" aria-valuemin="20" aria-valuemax="20000" aria-valuenow="${cur || 1000}">
     ${eqGraph()}
@@ -318,7 +345,7 @@ function updatePicker() {
   el.replaceChild(fresh.querySelector('svg'), el.querySelector('svg'));
   el.replaceChild(fresh.querySelector('.track'), el.querySelector('.track'));
   el.setAttribute('aria-valuenow', fresh.getAttribute('aria-valuenow'));
-  const ro = $('#readout'); if (ro && Q.picked == null) ro.innerHTML = Q.sel ? fill(t('yourAnswer'), { f: fmtF(Q.sel) }) : t('dragHint');
+  const ro = $('#readout'); if (ro && Q.picked == null) ro.innerHTML = Q.sel ? fill(t('yourAnswer'), { f: fmtAns(Q.sel) }) : t('dragHint');
   const sb = $('#submitBtn'); if (sb) sb.disabled = Q.sel == null;
 }
 function bindPicker(el) {
@@ -337,7 +364,7 @@ function bindPicker(el) {
     e.preventDefault();
     const dir = e.key === 'ArrowRight' ? 1 : -1;
     const cur = (Q.picked != null ? (Q.audition || Q.picked) : Q.sel) || 1000;
-    if (LEVELS[level].snap) { const i = BANDS.indexOf(quantize(cur)); setSel(BANDS[Math.min(BANDS.length - 1, Math.max(0, i + dir))]); }
+    if (LEVELS[level].snap) { const C = choicesFor(LEVELS[level]), i = C.indexOf(quantize(cur)); setSel(C[Math.min(C.length - 1, Math.max(0, i + dir))]); }
     else setSel(cur * Math.pow(2, dir / 12));
     end();
   });
@@ -366,19 +393,32 @@ const gx = f => G.l + (G.r - G.l) * Math.log10(f / 20) / 3;
 const gy = db => G.top + (G.bot - G.top) * (G.db - Math.max(-G.db, Math.min(G.db, db))) / (2 * G.db);
 const kLabel = f => f >= 1000 ? f / 1000 + 'k' : String(f);
 
-// Magnitude (dB) of an RBJ peaking EQ — the same filter the Web Audio API uses
-function peakDb(f, f0, gain, q, fs = 48000) {
-  const A = Math.pow(10, gain / 40), w0 = 2 * Math.PI * f0 / fs, al = Math.sin(w0) / (2 * q), cw = Math.cos(w0);
-  const b = [1 + al * A, -2 * cw, 1 - al * A], a = [1 + al / A, -2 * cw, 1 - al / A];
+// Magnitude (dB) of the RBJ peaking / shelf EQs — the same filters the Web Audio API uses (shelf slope S = 1)
+function peakDb(f, f0, gain, q, type = 'peaking', fs = 48000) {
+  const A = Math.pow(10, gain / 40), w0 = 2 * Math.PI * f0 / fs, cw = Math.cos(w0), sA = Math.sqrt(A);
+  let b, a;
+  if (type === 'peaking') {
+    const al = Math.sin(w0) / (2 * q);
+    b = [1 + al * A, -2 * cw, 1 - al * A]; a = [1 + al / A, -2 * cw, 1 - al / A];
+  } else {
+    const al = Math.sin(w0) / 2 * Math.SQRT2;
+    if (type === 'lowshelf') {
+      b = [A * ((A + 1) - (A - 1) * cw + 2 * sA * al), 2 * A * ((A - 1) - (A + 1) * cw), A * ((A + 1) - (A - 1) * cw - 2 * sA * al)];
+      a = [(A + 1) + (A - 1) * cw + 2 * sA * al, -2 * ((A - 1) + (A + 1) * cw), (A + 1) + (A - 1) * cw - 2 * sA * al];
+    } else {
+      b = [A * ((A + 1) + (A - 1) * cw + 2 * sA * al), -2 * A * ((A - 1) + (A + 1) * cw), A * ((A + 1) + (A - 1) * cw - 2 * sA * al)];
+      a = [(A + 1) - (A - 1) * cw + 2 * sA * al, 2 * ((A - 1) - (A + 1) * cw), (A + 1) - (A - 1) * cw - 2 * sA * al];
+    }
+  }
   const w = 2 * Math.PI * f / fs;
   const mag = c => { const re = c[0] + c[1] * Math.cos(w) + c[2] * Math.cos(2 * w), im = -c[1] * Math.sin(w) - c[2] * Math.sin(2 * w); return re * re + im * im; };
   return 10 * Math.log10(mag(b) / mag(a));
 }
-function curvePath(f0, gain, q) {
+function curvePath(f0, gain, q, type) {
   let d = '';
   for (let i = 0; i <= 180; i++) {
     const f = 20 * Math.pow(1000, i / 180);
-    d += (i ? 'L' : 'M') + gx(f).toFixed(1) + ' ' + gy(peakDb(f, f0, gain, q)).toFixed(1);
+    d += (i ? 'L' : 'M') + gx(f).toFixed(1) + ' ' + gy(peakDb(f, f0, gain, q, type)).toFixed(1);
   }
   return d;
 }
@@ -407,12 +447,13 @@ function eqGraph() {
     s += `<text class="ghint" x="${(G.l + G.r) / 2}" y="${gy(9)}">${t('graphHint')}</text>`;
   }
   for (const c of curves) {
-    const d = curvePath(c.f, L.db, L.q);
+    const ty = ftype(c.f, L), d = curvePath(c.f, L.db, L.q, ty);
     s += `<path class="area ${c.cls}" d="${d}L${G.r} ${gy(0)}L${G.l} ${gy(0)}Z"/><path class="curve ${c.cls}" d="${d}"/>`;
-    const px = gx(c.f), py = gy(L.db);
+    const at = ty === 'lowshelf' ? 45 : ty === 'highshelf' ? 11000 : c.f;   // shelves: mark the flat part
+    const px = gx(at), py = gy(peakDb(at, c.f, L.db, L.q, ty));
     s += `<circle class="dot ${c.cls}" cx="${px}" cy="${py}" r="4"/>`;
-    const tx = Math.min(Math.max(px, G.l + 22), G.r - 22);
-    if (!c.nolabel) s += `<text class="peak ${c.cls}" x="${tx}" y="${L.db < 0 ? py - 14 : Math.max(py - 8, 9)}">${fmtF(c.f)}</text>`;
+    const tx = Math.min(Math.max(px, G.l + 34), G.r - 34);
+    if (!c.nolabel) s += `<text class="peak ${c.cls}" x="${tx}" y="${L.db < 0 ? py - 14 : Math.max(py - 8, 9)}">${fmtAns(c.f, L)}</text>`;
   }
   return s + '</svg>';
 }
@@ -424,6 +465,7 @@ function dots() {
 }
 function levelLine() {
   const L = LEVELS[level];
+  if (L.zones) return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('zLine'), { db: fmtDb(L.db), kind: L.db < 0 ? t('cut') : t('boost') });
   return fill(t('level'), { n: level + 1 }) + ' · ' + fill(t('levelDesc'), { db: fmtDb(L.db), kind: L.db < 0 ? t('cut') : t('boost'), q: L.q.toFixed(1), w: t('widths')[L.w] }) +
     (L.snap ? '' : fill(t('freeDesc'), { tol: L.tol > 0.3 ? '⅓' : '⅙' }));
 }
@@ -433,8 +475,8 @@ function quizView() {
   let result = '';
   if (answered) {
     result = Q.ok
-      ? `<b class="ok">✓ ${t('correct')}</b>${Q.picked !== Q.answer ? ' ' + fill(t('itWas'), { f: fmtF(Q.answer) }) : ''}`
-      : `<b class="no">✗ ${fill(t('wrong'), { f: fmtF(Q.answer) })}</b> <span>${fill(t('youChose'), { p: fmtF(Q.picked) })}</span>`;
+      ? `<b class="ok">✓ ${t('correct')}</b>${Q.picked !== Q.answer ? ' ' + fill(t('itWas'), { f: fmtAns(Q.answer) }) : ''}`
+      : `<b class="no">✗ ${fill(t('wrong'), { f: fmtAns(Q.answer) })}</b> <span>${fill(t('youChose'), { p: fmtAns(Q.picked) })}</span>`;
     result += `<small>${LEVELS[level].db < 0 ? t('compareCut') : t('compare')}</small>`;
   }
   return `<div class="qhead"><div class="qnum">${fill(t('q'), { n: qi + 1, t: QUESTIONS })}</div>${dots()}<div class="qlvl">${levelLine()}</div></div>
@@ -447,11 +489,11 @@ function quizView() {
     </div>
     <p class="status ${A.on ? 'live' : ''}">${A.loading ? t('loading') : A.on ? fill(t('playing'), { s: ab === 'eq' ? t('eq') : t('flat') }) : t('paused')}</p>
     <button class="songbtn" data-act="song">♫ ${songTitle()} <span>· ${t('changeSong')} ›</span></button>
-    <p class="step">${LEVELS[level].db < 0 ? t('step2cut') : t('step2')}</p>
+    <p class="step">${LEVELS[level].zones ? (LEVELS[level].db < 0 ? t('step2zc') : t('step2zb')) : LEVELS[level].db < 0 ? t('step2cut') : t('step2')}</p>
     ${pickerHTML()}
     ${answered
       ? `<div class="result">${result}</div><button class="next" id="nextBtn" data-act="next">${qi + 1 >= QUESTIONS ? t('score') : t('next')} →</button>`
-      : `<div class="readout" id="readout">${Q.sel ? fill(t('yourAnswer'), { f: fmtF(Q.sel) }) : t('dragHint')}</div>
+      : `<div class="readout" id="readout">${Q.sel ? fill(t('yourAnswer'), { f: fmtAns(Q.sel) }) : t('dragHint')}</div>
          <button class="submit" id="submitBtn" data-act="submit" ${Q.sel == null ? 'disabled' : ''}>${t('submit')}</button>`}`;
 }
 
@@ -462,7 +504,7 @@ function menuView() {
       <span class="ld">${fill(t('locked'), { n: i })}</span><span class="lb"></span></button>`
     : `<button class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}">
       <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
-      <span class="ld">${fmtDb(L.db)} dB${L.db < 0 ? ' ' + t('cut') : ''} · Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}</span>
+      <span class="ld">${fmtDb(L.db)} dB${L.db < 0 ? ' ' + t('cut') : ''} · ${L.zones ? t('zonesDesc') : `Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}`}</span>
       <span class="lb">${best[i] != null ? fill(t('best'), { s: best[i] }) : ''}</span></button>`).join('');
   return `<div class="menu">
     <p class="tag">${t('tagline')}</p>

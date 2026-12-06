@@ -5,12 +5,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 
 /* ---------- Version ---------- */
-const VERSION = '1.3', BUILD = '1.3.001';
+const VERSION = '1.3', BUILD = '1.3.002';
 // [version, date, English notes, Japanese notes]
 const CHANGELOG = [
   ['1.3', '2026-12-06',
-    ['New Level 3: cuts. A big −15 dB cut with a wide Q 1.0, so you learn what a missing frequency sounds like', 'Old levels 3–6 are now levels 4–7; your progress and best scores moved with them'],
-    ['新しいレベル3：カット。−15 dBの大きなカットを広いQ 1.0で。周波数が「抜けた」音を覚えましょう', '以前のレベル3〜6はレベル4〜7に。進行状況とベストスコアも一緒に移動しました']],
+    ['New Level 3: cuts. A big −15 dB cut with a wide Q 1.0, so you learn what a missing frequency sounds like', 'Old levels 3–6 are now levels 4–7; your progress and best scores moved with them', 'Levels 1–3 are open from the start; get 5/5 on Level 3 to unlock Level 4', 'Simpler main menu (change songs with the ♫ button while training)'],
+    ['新しいレベル3：カット。−15 dBの大きなカットを広いQ 1.0で。周波数が「抜けた」音を覚えましょう', '以前のレベル3〜6はレベル4〜7に。進行状況とベストスコアも一緒に移動しました', 'レベル1〜3は最初から解放。レベル3で5問全問正解するとレベル4が解放されます', 'メインメニューをシンプルに（曲はトレーニング中に♫ボタンで変更）']],
   ['1.2', '2026-12-01',
     ['The app now opens on the main menu', 'Levels unlock one at a time: get 5/5 on a level to open the next one', 'Levels 1 and 2 both use Q 1.0 (Q 0.7 was too wide to pin down)'],
     ['起動するとメインメニューが表示されるように', 'レベルは順番に解放：5問全問正解で次のレベルへ', 'レベル1と2はどちらもQ 1.0に（Q 0.7は広すぎてわかりにくかったため）']],
@@ -219,7 +219,8 @@ function normalize(b, target) {
 let screen = 'quiz';     // menu | quiz | score
 let tipsOff = load('eet.noTips', false);
 const best = load('eet.best', {});
-let unlocked = load('eet.unlocked', 0);        // highest playable level index
+const START_UNLOCKED = 2;                      // levels 1-3 are open from the start
+let unlocked = Math.max(load('eet.unlocked', 0), START_UNLOCKED);        // highest playable level index
 for (let i = 0; i < LEVELS.length - 1; i++) if (best[i] === 5) unlocked = Math.max(unlocked, i + 1);
 let justUnlocked = false;
 let qi = 0;              // question index
@@ -461,16 +462,13 @@ function menuView() {
       <span class="ld">${fill(t('locked'), { n: i })}</span><span class="lb"></span></button>`
     : `<button class="lvlrow ${i === level ? 'on' : ''}" data-lvl="${i}">
       <span class="ln">${fill(t('level'), { n: i + 1 })}</span>
-      <span class="ld">${fmtDb(L.db)} dB · Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}</span>
+      <span class="ld">${fmtDb(L.db)} dB${L.db < 0 ? ' ' + t('cut') : ''} · Q ${L.q.toFixed(1)} · ${L.snap ? t('snaps') : t('free')}</span>
       <span class="lb">${best[i] != null ? fill(t('best'), { s: best[i] }) : ''}</span></button>`).join('');
   return `<div class="menu">
     <p class="tag">${t('tagline')}</p>
     <h2>${t('chooseLevel')}</h2>
     <div class="levels">${rows}</div>
-    <h2>${t('song')}</h2>
-    <div class="songs">${SONGS.map(s => `<button class="songrow ${s.id === songId ? 'on' : ''}" data-song="${s.id}">♫ ${s.title}</button>`).join('')}</div>
     <button class="next" id="startBtn" data-act="start">${t('start')} ▶</button>
-    <label class="chk big"><input type="checkbox" id="tipsChk" ${tipsOff ? '' : 'checked'}> ${t('showTips')}</label>
   </div>`;
 }
 function goMenu() { A.pause(); hideSpot(); screen = 'menu'; render(); window.scrollTo(0, 0); }

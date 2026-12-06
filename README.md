@@ -12,13 +12,13 @@ A free, simple EQ ear-training app for audio technicians. It runs in the phone's
 
 The music fades in over 3 seconds every time you press ▶.
 
-If nothing happens for 3 seconds, a glowing circle highlights the next step with a tip, starting with the play button and switch (plus a volume warning). Each tip has **Got it** and **Don't show tips again**; you can turn tips back on in the main menu.
+If nothing happens for 3 seconds, a glowing circle highlights the next step with a tip, starting with the play button and switch (plus a volume warning). Each tip has **Got it** and **Don't show tips again**.
 
-**‹ Menu** (top left) opens the main menu, where you can pick a level, see your best score for each level and turn tips on or off. The app opens straight into training. There's an English / 日本語 switch at the top right.
+The app opens on the main menu, where you pick a level and see your best score for each one. **‹ Menu** (top left) takes you back to it. There's an English / 日本語 switch at the top right.
 
 ### Levels
 
-The app opens on the main menu. Levels unlock one at a time: a perfect 5/5 round on a level opens the next one.
+The app opens on the main menu. Levels 1–3 are open from the start. After that, levels unlock one at a time: a perfect 5/5 round on a level opens the next one.
 
 
 Difficulty combines the EQ bandwidth (Q) with the size of the boost. Level 3 is cuts: a big, wide dip, so you learn what a missing frequency sounds like. At levels 1–4 the slider snaps to 7 octave bands (125 Hz–8 kHz). At levels 5–7 the slider moves freely, the boosted frequency can be any ⅓-octave centre from 100 Hz to 8 kHz, and an answer counts as right if it's close enough.
@@ -46,11 +46,11 @@ All music is from [FreePD.com](https://freepd.com) and released under the [CC0 1
 | `pump-up.mp3` | Pump up your Graduation | 2:09–3:09 |
 | `funshine.mp3` | Funshine | 0:58–1:58 |
 
-Tap **♫ … · Change song** (or use the main menu) to switch songs. To add a song, put a 60-second MP3 in `audio/`, add it to `SONGS` in `app.js` and to `ASSETS` in `sw.js`.
+Tap **♫ … · Change song** on the training screen to switch songs. To add a song, put a 60-second MP3 in `audio/`, add it to `SONGS` in `app.js` and to `ASSETS` in `sw.js`.
 
 ## Versions
 
-The version is shown at the bottom of the app (**v1.3.001 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.3.001: …`.
+The version is shown at the bottom of the app (**v1.3.002 · What's new**); tap it for the changelog. `VERSION` and `BUILD` are at the top of `app.js`, and `CHANGELOG` lists each version in English and Japanese. Commit messages start with the build number, e.g. `v1.3.002: …`.
 
 ## Tech
 
